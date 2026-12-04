@@ -2,8 +2,17 @@
 // `ng build` replaces `environment.ts` with `environment.prod.ts`.
 // The list of file replacements can be found in `angular.json`.
 
+import { TMDB_API_KEY } from './tmdb-key';
+
 export const environment = {
-  production: false
+  production: false,
+  tmdb: {
+    // The key lives in the gitignored tmdb-key.ts - paste it there.
+    apiKey: TMDB_API_KEY,
+    baseUrl: 'https://api.themoviedb.org/3',
+    imageBaseUrl: 'https://image.tmdb.org/t/p',
+    language: 'en-US',
+  },
 };
 
 /*

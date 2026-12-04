@@ -90,6 +90,17 @@ cd movieDb
 npm install
 ```
 
+### TMDB API klíč
+
+Filmy se načítají z [TMDB API](https://developer.themoviedb.org/). Klíč se necommituje – patří do souboru
+`src/environments/tmdb-key.ts`, který je v `.gitignore`. Soubor se vytvoří automaticky ze šablony
+`tmdb-key.example.ts` při `npm start` / `npm run build` / `npm test` (nebo ručně přes `npm run setup:key`).
+Stačí do něj vložit v3 *API Key* nebo v4 *API Read Access Token*:
+
+```ts
+export const TMDB_API_KEY = 'váš-klíč';
+```
+
 ### Vývojový server
 
 ```bash

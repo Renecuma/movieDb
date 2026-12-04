@@ -5,22 +5,36 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  @for (row of rows; track row.title) {
+  @if (error(); as message) {
+    <p class="error-message">{{ message }}</p>
+  }
+
+  @for (row of rows; track row.list) {
     <section class="movie-row" [class.expanded]="row.expanded()">
       <h2 class="row-title">{{ row.title }}</h2>
 
       <div class="row-scroller" (scroll)="onRowScroll(row, $event)">
         @for (movie of row.movies(); track movie.id) {
           <div class="movie-card">
-            <div
-              class="poster"
-              [style.background]="
-                'linear-gradient(160deg, hsl(' + movie.hue + ', 60%, 45%), hsl(' + movie.hue + ', 60%, 20%))'
-              "
-            >
-              <span class="poster-label">#{{ movie.id }}</span>
+            <div class="poster">
+              @if (posterUrl(movie); as src) {
+                <img [src]="src" [alt]="movie.title" loading="lazy" />
+              } @else {
+                <ion-icon name="film-outline" class="poster-fallback"></ion-icon>
+              }
+              @if (movie.vote_count > 0) {
+                <span class="poster-rating">
+                  <ion-icon name="star"></ion-icon>
+                  {{ movie.vote_average.toFixed(1) }}
+                </span>
+              }
             </div>
             <p class="movie-name">{{ movie.title }}</p>
+          </div>
+        }
+        @if (row.loading()) {
+          <div class="row-loading">
+            <ion-spinner name="crescent"></ion-spinner>
           </div>
         }
       </div>

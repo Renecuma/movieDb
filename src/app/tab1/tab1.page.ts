@@ -1,28 +1,27 @@
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, inject, signal, WritableSignal } from '@angular/core';
 import {
   IonButton,
   IonContent,
   IonHeader,
   IonIcon,
+  IonSpinner,
   IonTitle,
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronDownOutline, chevronUpOutline } from 'ionicons/icons';
-
-interface Movie {
-  id: number;
-  title: string;
-  hue: number;
-}
+import { chevronDownOutline, chevronUpOutline, filmOutline, star } from 'ionicons/icons';
+import { MovieListType, TmdbMovie, TmdbService } from '../services/tmdb.service';
 
 interface MovieRow {
   title: string;
-  movies: WritableSignal<Movie[]>;
+  list: MovieListType;
+  movies: WritableSignal<TmdbMovie[]>;
   expanded: WritableSignal<boolean>;
+  loading: WritableSignal<boolean>;
+  page: number;
+  totalPages: number;
 }
 
-const PAGE_SIZE = 12;
 // Start loading the next page when the user is this close (px) to the end of a row.
 const LOAD_THRESHOLD = 300;
 
@@ -30,21 +29,41 @@ const LOAD_THRESHOLD = 300;
   selector: 'app-tab1',
   templateUrl: 'tab1.page.html',
   styleUrls: ['tab1.page.scss'],
-  imports: [IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
+  imports: [IonButton, IonContent, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar],
 })
 export class Tab1Page {
-  private nextId = 1;
+  private readonly tmdb = inject(TmdbService);
 
-  readonly rows: MovieRow[] = ['Trending Now', 'Top Rated', 'New Releases'].map(
-    (title) => ({
-      title,
-      movies: signal(this.createPlaceholders()),
-      expanded: signal(false),
-    }),
-  );
+  readonly error = signal<string | null>(null);
+
+  readonly rows: MovieRow[] = (
+    [
+      ['Trending Now', 'trending'],
+      ['Top Rated', 'top_rated'],
+      ['New Releases', 'now_playing'],
+    ] as const
+  ).map(([title, list]) => ({
+    title,
+    list,
+    movies: signal<TmdbMovie[]>([]),
+    expanded: signal(false),
+    loading: signal(false),
+    page: 0,
+    totalPages: 1,
+  }));
 
   constructor() {
-    addIcons({ chevronDownOutline, chevronUpOutline });
+    addIcons({ chevronDownOutline, chevronUpOutline, filmOutline, star });
+
+    if (!this.tmdb.hasApiKey) {
+      this.error.set('TMDB API key is missing. Add it to src/environments/tmdb-key.ts.');
+      return;
+    }
+    this.rows.forEach((row) => this.loadNextPage(row));
+  }
+
+  posterUrl(movie: TmdbMovie): string | null {
+    return this.tmdb.posterUrl(movie.poster_path, 'w342');
   }
 
   toggleExpanded(row: MovieRow): void {
@@ -58,15 +77,36 @@ export class Tab1Page {
       ? el.scrollTop + el.clientHeight >= el.scrollHeight - LOAD_THRESHOLD
       : el.scrollLeft + el.clientWidth >= el.scrollWidth - LOAD_THRESHOLD;
     if (nearEnd) {
-      row.movies.update((movies) => [...movies, ...this.createPlaceholders()]);
+      this.loadNextPage(row);
     }
   }
 
-  // Placeholder data until a real movie API is wired up.
-  private createPlaceholders(): Movie[] {
-    return Array.from({ length: PAGE_SIZE }, () => {
-      const id = this.nextId++;
-      return { id, title: `Movie Title ${id}`, hue: (id * 47) % 360 };
+  private loadNextPage(row: MovieRow): void {
+    if (row.loading() || row.page >= row.totalPages) {
+      return;
+    }
+    row.loading.set(true);
+
+    this.tmdb.getMovies(row.list, row.page + 1).subscribe({
+      next: (res) => {
+        row.page = res.page;
+        // TMDB caps paging at 500 pages.
+        row.totalPages = Math.min(res.total_pages, 500);
+        // Lists can shift between requests, so skip movies already shown.
+        row.movies.update((movies) => {
+          const seen = new Set(movies.map((m) => m.id));
+          return [...movies, ...res.results.filter((m) => !seen.has(m.id))];
+        });
+        row.loading.set(false);
+      },
+      error: (err) => {
+        row.loading.set(false);
+        this.error.set(
+          err?.status === 401
+            ? 'TMDB rejected the API key (401). Check the key in src/environments/tmdb-key.ts.'
+            : 'Could not load movies from TMDB. Check your connection and try again.',
+        );
+      },
     });
   }
 }

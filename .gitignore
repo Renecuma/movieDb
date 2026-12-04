@@ -68,3 +68,6 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# TMDB API key (copy of src/environments/tmdb-key.example.ts)
+/src/environments/tmdb-key.ts

@@ -5,6 +5,11 @@
   "homepage": "https://ionicframework.com/",
   "scripts": {
     "ng": "ng",
+    "setup:key": "node scripts/ensure-tmdb-key.mjs",
+    "prestart": "npm run setup:key",
+    "prebuild": "npm run setup:key",
+    "prewatch": "npm run setup:key",
+    "pretest": "npm run setup:key",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
