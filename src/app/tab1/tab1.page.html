@@ -2,6 +2,13 @@
   <ion-toolbar>
     <ion-title>Movies</ion-title>
   </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Search movies"
+      [debounce]="400"
+      (ionInput)="onSearch($event)"
+    ></ion-searchbar>
+  </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
@@ -9,48 +16,71 @@
     <p class="error-message">{{ message }}</p>
   }
 
-  @for (row of rows; track row.list) {
-    <section class="movie-row" [class.expanded]="row.expanded()">
-      <h2 class="row-title">{{ row.title }}</h2>
-
-      <div class="row-scroller" (scroll)="onRowScroll(row, $event)">
-        @for (movie of row.movies(); track movie.id) {
-          <div class="movie-card">
-            <div class="poster">
-              @if (posterUrl(movie); as src) {
-                <img [src]="src" [alt]="movie.title" loading="lazy" />
-              } @else {
-                <ion-icon name="film-outline" class="poster-fallback"></ion-icon>
-              }
-              @if (movie.vote_count > 0) {
-                <span class="poster-rating">
-                  <ion-icon name="star"></ion-icon>
-                  {{ movie.vote_average.toFixed(1) }}
-                </span>
-              }
-            </div>
-            <p class="movie-name">{{ movie.title }}</p>
-          </div>
-        }
-        @if (row.loading()) {
-          <div class="row-loading">
-            <ion-spinner name="crescent"></ion-spinner>
-          </div>
+  @if (searchQuery()) {
+    <section class="search-results">
+      <h2 class="row-title">Results for “{{ searchQuery() }}”</h2>
+      <div class="search-grid">
+        @for (movie of searchResults(); track movie.id) {
+          <ng-container *ngTemplateOutlet="movieCard; context: { $implicit: movie }"></ng-container>
         }
       </div>
-
-      <ion-button
-        class="toggle-button"
-        shape="round"
-        size="small"
-        (click)="toggleExpanded(row)"
-      >
-        <ion-icon
-          slot="start"
-          [name]="row.expanded() ? 'chevron-up-outline' : 'chevron-down-outline'"
-        ></ion-icon>
-        {{ row.expanded() ? 'Shrink' : 'Expand' }}
-      </ion-button>
+      @if (searchLoading() && searchResults().length === 0) {
+        <div class="search-status"><ion-spinner name="crescent"></ion-spinner></div>
+      } @else if (!searchLoading() && searchResults().length === 0) {
+        <p class="search-status">No movies found.</p>
+      }
     </section>
+    <ion-infinite-scroll [disabled]="!searchHasMore()" (ionInfinite)="onSearchInfinite($event)">
+      <ion-infinite-scroll-content></ion-infinite-scroll-content>
+    </ion-infinite-scroll>
+  } @else {
+    @for (row of rows; track row.list) {
+      <section class="movie-row" [class.expanded]="row.expanded()">
+        <h2 class="row-title">{{ row.title }}</h2>
+
+        <div class="row-scroller" (scroll)="onRowScroll(row, $event)">
+          @for (movie of row.movies(); track movie.id) {
+            <ng-container *ngTemplateOutlet="movieCard; context: { $implicit: movie }"></ng-container>
+          }
+          @if (row.loading()) {
+            <div class="row-loading">
+              <ion-spinner name="crescent"></ion-spinner>
+            </div>
+          }
+        </div>
+
+        <ion-button
+          class="toggle-button"
+          shape="round"
+          size="small"
+          (click)="toggleExpanded(row)"
+        >
+          <ion-icon
+            slot="start"
+            [name]="row.expanded() ? 'chevron-up-outline' : 'chevron-down-outline'"
+          ></ion-icon>
+          {{ row.expanded() ? 'Shrink' : 'Expand' }}
+        </ion-button>
+      </section>
+    }
   }
 </ion-content>
+
+<ng-template #movieCard let-movie>
+  <div class="movie-card">
+    <div class="poster">
+      @if (posterUrl(movie); as src) {
+        <img [src]="src" [alt]="movie.title" loading="lazy" />
+      } @else {
+        <ion-icon name="film-outline" class="poster-fallback"></ion-icon>
+      }
+      @if (movie.vote_count > 0) {
+        <span class="poster-rating">
+          <ion-icon name="star"></ion-icon>
+          {{ movie.vote_average.toFixed(1) }}
+        </span>
+      }
+    </div>
+    <p class="movie-name">{{ movie.title }}</p>
+  </div>
+</ng-template>

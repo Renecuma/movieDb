@@ -1,13 +1,18 @@
-import { Component, inject, signal, WritableSignal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
 import {
   IonButton,
   IonContent,
   IonHeader,
   IonIcon,
+  IonInfiniteScroll,
+  IonInfiniteScrollContent,
+  IonSearchbar,
   IonSpinner,
   IonTitle,
   IonToolbar,
 } from '@ionic/angular';
+import { Subscription } from 'rxjs';
 import { addIcons } from 'ionicons';
 import { chevronDownOutline, chevronUpOutline, filmOutline, star } from 'ionicons/icons';
 import { MovieListType, TmdbMovie, TmdbService } from '../services/tmdb.service';
@@ -29,12 +34,32 @@ const LOAD_THRESHOLD = 300;
   selector: 'app-tab1',
   templateUrl: 'tab1.page.html',
   styleUrls: ['tab1.page.scss'],
-  imports: [IonButton, IonContent, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar],
+  imports: [
+    NgTemplateOutlet,
+    IonButton,
+    IonContent,
+    IonHeader,
+    IonIcon,
+    IonInfiniteScroll,
+    IonInfiniteScrollContent,
+    IonSearchbar,
+    IonSpinner,
+    IonTitle,
+    IonToolbar,
+  ],
 })
 export class Tab1Page {
   private readonly tmdb = inject(TmdbService);
 
   readonly error = signal<string | null>(null);
+
+  // Search state: while `searchQuery` is non-empty the page shows results instead of the rows.
+  readonly searchQuery = signal('');
+  readonly searchResults = signal<TmdbMovie[]>([]);
+  readonly searchLoading = signal(false);
+  readonly searchHasMore = signal(false);
+  private searchPage = 0;
+  private searchSub?: Subscription;
 
   readonly rows: MovieRow[] = (
     [
@@ -53,6 +78,7 @@ export class Tab1Page {
   }));
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.searchSub?.unsubscribe());
     addIcons({ chevronDownOutline, chevronUpOutline, filmOutline, star });
 
     if (!this.tmdb.hasApiKey) {
@@ -64,6 +90,53 @@ export class Tab1Page {
 
   posterUrl(movie: TmdbMovie): string | null {
     return this.tmdb.posterUrl(movie.poster_path, 'w342');
+  }
+
+  onSearch(event: Event): void {
+    const query = ((event as CustomEvent).detail?.value ?? '').trim();
+    this.searchQuery.set(query);
+    this.searchResults.set([]);
+    this.searchPage = 0;
+    this.searchHasMore.set(false);
+    this.searchSub?.unsubscribe();
+    this.searchLoading.set(false);
+    if (query && this.tmdb.hasApiKey) {
+      this.loadSearchPage();
+    }
+  }
+
+  onSearchInfinite(event: Event): void {
+    const target = (event as CustomEvent).target as HTMLIonInfiniteScrollElement;
+    this.loadSearchPage(() => target.complete());
+  }
+
+  private loadSearchPage(done?: () => void): void {
+    if (this.searchLoading()) {
+      done?.();
+      return;
+    }
+    const query = this.searchQuery();
+    this.searchLoading.set(true);
+
+    // Unsubscribing on a new query cancels the in-flight request, so stale results never land.
+    this.searchSub = this.tmdb.searchMovies(query, this.searchPage + 1).subscribe({
+      next: (res) => {
+        this.searchPage = res.page;
+        this.searchHasMore.set(res.page < Math.min(res.total_pages, 500));
+        this.searchResults.update((movies) => {
+          const seen = new Set(movies.map((m) => m.id));
+          return [...movies, ...res.results.filter((m) => !seen.has(m.id))];
+        });
+        this.searchLoading.set(false);
+        done?.();
+      },
+      error: () => {
+        this.searchLoading.set(false);
+        this.searchHasMore.set(false);
+        this.error.set('Search failed. Check your connection and try again.');
+        done?.();
+      },
+    });
   }
 
   toggleExpanded(row: MovieRow): void {
