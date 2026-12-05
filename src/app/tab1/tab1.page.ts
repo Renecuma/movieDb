@@ -7,6 +7,7 @@ import {
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
+  IonModal,
   IonSearchbar,
   IonSpinner,
   IonTitle,
@@ -14,7 +15,13 @@ import {
 } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { addIcons } from 'ionicons';
-import { chevronDownOutline, chevronUpOutline, filmOutline, star } from 'ionicons/icons';
+import {
+  calendarOutline,
+  chevronDownOutline,
+  chevronUpOutline,
+  filmOutline,
+  star,
+} from 'ionicons/icons';
 import { MovieListType, TmdbMovie, TmdbService } from '../services/tmdb.service';
 
 interface MovieRow {
@@ -42,6 +49,7 @@ const LOAD_THRESHOLD = 300;
     IonIcon,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
+    IonModal,
     IonSearchbar,
     IonSpinner,
     IonTitle,
@@ -61,6 +69,9 @@ export class Tab1Page {
   private searchPage = 0;
   private searchSub?: Subscription;
 
+  // Movie shown in the quick-overview sheet; null when the sheet is closed.
+  readonly selectedMovie = signal<TmdbMovie | null>(null);
+
   readonly rows: MovieRow[] = (
     [
       ['Trending Now', 'trending'],
@@ -79,7 +90,7 @@ export class Tab1Page {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.searchSub?.unsubscribe());
-    addIcons({ chevronDownOutline, chevronUpOutline, filmOutline, star });
+    addIcons({ calendarOutline, chevronDownOutline, chevronUpOutline, filmOutline, star });
 
     if (!this.tmdb.hasApiKey) {
       this.error.set('TMDB API key is missing. Add it to src/environments/tmdb-key.ts.');
@@ -90,6 +101,22 @@ export class Tab1Page {
 
   posterUrl(movie: TmdbMovie): string | null {
     return this.tmdb.posterUrl(movie.poster_path, 'w342');
+  }
+
+  openMovie(movie: TmdbMovie): void {
+    this.selectedMovie.set(movie);
+  }
+
+  closeMovie(): void {
+    this.selectedMovie.set(null);
+  }
+
+  backdropUrl(movie: TmdbMovie): string | null {
+    return this.tmdb.posterUrl(movie.backdrop_path, 'w780');
+  }
+
+  releaseYear(movie: TmdbMovie): string {
+    return movie.release_date ? movie.release_date.slice(0, 4) : 'TBA';
   }
 
   onSearch(event: Event): void {

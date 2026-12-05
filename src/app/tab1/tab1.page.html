@@ -64,10 +64,54 @@
       </section>
     }
   }
+
+  <ion-modal
+    [isOpen]="selectedMovie() !== null"
+    [initialBreakpoint]="0.6"
+    [breakpoints]="[0, 0.6, 1]"
+    (didDismiss)="closeMovie()"
+  >
+    <ng-template>
+      @if (selectedMovie(); as movie) {
+        <ion-content class="overview">
+          <div class="overview-backdrop">
+            @if (backdropUrl(movie); as src) {
+              <img [src]="src" alt="" />
+            }
+          </div>
+          <div class="overview-body">
+            <div class="overview-head">
+              <div class="poster overview-poster">
+                @if (posterUrl(movie); as src) {
+                  <img [src]="src" [alt]="movie.title" />
+                } @else {
+                  <ion-icon name="film-outline" class="poster-fallback"></ion-icon>
+                }
+              </div>
+              <div>
+                <h2 class="overview-title">{{ movie.title }}</h2>
+                <div class="overview-meta">
+                  <span><ion-icon name="calendar-outline"></ion-icon> {{ releaseYear(movie) }}</span>
+                  @if (movie.vote_count > 0) {
+                    <span class="overview-rating">
+                      <ion-icon name="star"></ion-icon>
+                      {{ movie.vote_average.toFixed(1) }}
+                      <small>({{ movie.vote_count }})</small>
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+            <p class="overview-text">{{ movie.overview || 'No overview available.' }}</p>
+          </div>
+        </ion-content>
+      }
+    </ng-template>
+  </ion-modal>
 </ion-content>
 
 <ng-template #movieCard let-movie>
-  <div class="movie-card">
+  <button type="button" class="movie-card" (click)="openMovie(movie)" [attr.aria-label]="movie.title">
     <div class="poster">
       @if (posterUrl(movie); as src) {
         <img [src]="src" [alt]="movie.title" loading="lazy" />
@@ -82,5 +126,5 @@
       }
     </div>
     <p class="movie-name">{{ movie.title }}</p>
-  </div>
+  </button>
 </ng-template>

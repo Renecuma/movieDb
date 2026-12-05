@@ -46,6 +46,32 @@
 .movie-card {
   flex: 0 0 7.5rem;
   scroll-snap-align: start;
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &:hover .poster,
+  &:focus-visible .poster {
+    transform: scale(1.04);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  .poster {
+    transition: transform 0.15s ease;
+  }
 }
 
 .poster {
@@ -132,4 +158,65 @@
   justify-content: center;
   margin: 2rem 1rem;
   color: var(--ion-color-medium);
+}
+
+// Quick-overview sheet
+.overview-backdrop {
+  aspect-ratio: 16 / 9;
+  max-height: 14rem;
+  width: 100%;
+  overflow: hidden;
+  background: var(--ion-color-step-150, #2a2a2a);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.overview-body {
+  padding: 0 1rem 1.5rem;
+  margin-top: -3rem;
+  position: relative;
+}
+
+.overview-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.overview-poster {
+  flex: 0 0 6rem;
+}
+
+.overview-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.overview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--ion-color-medium);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}
+
+.overview-rating ion-icon {
+  color: #f5c518;
+}
+
+.overview-text {
+  margin: 1rem 0 0;
+  line-height: 1.5;
 }
