@@ -1,0 +1,61 @@
+.error-text {
+  color: var(--ion-color-danger);
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+
+  .avatar-icon {
+    font-size: 3rem;
+    color: var(--ion-color-primary);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+    color: var(--ion-color-medium);
+    font-size: 0.85rem;
+  }
+}
+
+.empty-text {
+  text-align: center;
+  color: var(--ion-color-medium);
+  margin-top: 2rem;
+}
+
+.movies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.movie-card {
+  img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 0.5rem;
+  }
+
+  .movie-title {
+    margin: 0.3rem 0 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .card-actions {
+    display: flex;
+    justify-content: space-between;
+  }
+}

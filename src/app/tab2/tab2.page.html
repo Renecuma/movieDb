@@ -1,17 +1,94 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>
-      Tab 2
-    </ion-title>
+    <ion-title>Můj účet</ion-title>
+    @if (auth.currentUser()) {
+      <ion-button slot="end" fill="clear" (click)="logout()">
+        <ion-icon name="log-out-outline" slot="start"></ion-icon>
+        Odhlásit
+      </ion-button>
+    }
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 2</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  @if (!auth.currentUser(); as user) {
+    <!-- 1. NEPŘIHLÁŠENÝ UŽIVATEL: Formulář -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>{{ isRegisterMode() ? 'Registrace' : 'Přihlášení' }}</ion-card-title>
+      </ion-card-header>
 
-  <app-explore-container name="Tab 2 page"></app-explore-container>
+      <ion-card-content>
+        @if (isRegisterMode()) {
+          <ion-item>
+            <ion-input label="Přezdívka" labelPlacement="stacked" [(ngModel)]="name" placeholder="Např. Martin"></ion-input>
+          </ion-item>
+        }
+
+        <ion-item>
+          <ion-input label="E-mail" labelPlacement="stacked" type="email" [(ngModel)]="email" placeholder="tvuj@email.cz"></ion-input>
+        </ion-item>
+
+        <ion-item>
+          <ion-input label="Heslo" labelPlacement="stacked" type="password" [(ngModel)]="password" placeholder="Minimálně 6 znaků"></ion-input>
+        </ion-item>
+
+        @if (errorMessage()) {
+          <p class="error-text">{{ errorMessage() }}</p>
+        }
+
+        <ion-button expand="block" class="ion-margin-top" (click)="submitAuth()">
+          {{ isRegisterMode() ? 'Vytvořit účet' : 'Přihlásit se' }}
+        </ion-button>
+
+        <ion-button expand="block" fill="clear" (click)="isRegisterMode.set(!isRegisterMode())">
+          {{ isRegisterMode() ? 'Už mám účet – přihlásit se' : 'Nemáš účet? Zaregistruj se' }}
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+
+  } @else {
+    <!-- 2. PŘIHLÁŠENÝ UŽIVATEL: Profil a seznamy -->
+    <div class="profile-header">
+      <ion-icon name="person-circle-outline" class="avatar-icon"></ion-icon>
+      <div>
+        <h2>{{ auth.currentUser()?.displayName || 'Uživatel' }}</h2>
+        <p>{{ auth.currentUser()?.email }}</p>
+      </div>
+    </div>
+
+    <!-- Přepínač seznamů -->
+    <ion-segment [value]="activeList()" (ionChange)="activeList.set($any($event).detail.value)">
+      <ion-segment-button value="watchlist">
+        <ion-label>Chci vidět</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="watched">
+        <ion-label>Zhlédnuté</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    <!-- Seznam filmů -->
+    @if (filteredMovies().length === 0) {
+      <p class="empty-text">V tomto seznamu zatím nemáš žádné filmy.</p>
+    } @else {
+      <div class="movies-grid">
+        @for (movie of filteredMovies(); track movie.id) {
+          <div class="movie-card">
+            @if (posterUrl(movie.poster_path); as src) {
+              <img [src]="src" [alt]="movie.title" />
+            }
+            <p class="movie-title">{{ movie.title }}</p>
+            <div class="card-actions">
+              <ion-button size="small" fill="clear" (click)="userMovies.toggleWatchlist(movie)">
+                <ion-icon [name]="movie.watchlist ? 'bookmark' : 'bookmark-outline'" color="primary"></ion-icon>
+              </ion-button>
+              <ion-button size="small" fill="clear" (click)="userMovies.toggleWatched(movie)">
+                <ion-icon [name]="movie.watched ? 'eye' : 'eye-outline'" color="success"></ion-icon>
+              </ion-button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
 </ion-content>
