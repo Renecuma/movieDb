@@ -1,10 +1,10 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>Movies</ion-title>
+    <ion-title>Filmy</ion-title>
   </ion-toolbar>
   <ion-toolbar>
     <ion-searchbar
-      placeholder="Search movies"
+      placeholder="Hledat filmy"
       [debounce]="400"
       (ionInput)="onSearch($event)"
     ></ion-searchbar>
@@ -18,7 +18,7 @@
 
   @if (searchQuery()) {
     <section class="search-results">
-      <h2 class="row-title">Results for “{{ searchQuery() }}”</h2>
+      <h2 class="row-title">Výsledky pro „{{ searchQuery() }}“</h2>
       <div class="search-grid">
         @for (movie of searchResults(); track movie.id) {
           <ng-container *ngTemplateOutlet="movieCard; context: { $implicit: movie }"></ng-container>
@@ -27,7 +27,7 @@
       @if (searchLoading() && searchResults().length === 0) {
         <div class="search-status"><ion-spinner name="crescent"></ion-spinner></div>
       } @else if (!searchLoading() && searchResults().length === 0) {
-        <p class="search-status">No movies found.</p>
+        <p class="search-status">Žádné filmy nenalezeny.</p>
       }
     </section>
     <ion-infinite-scroll [disabled]="!searchHasMore()" (ionInfinite)="onSearchInfinite($event)">
@@ -59,7 +59,7 @@
             slot="start"
             [name]="row.expanded() ? 'chevron-up-outline' : 'chevron-down-outline'"
           ></ion-icon>
-          {{ row.expanded() ? 'Shrink' : 'Expand' }}
+          {{ row.expanded() ? 'Sbalit' : 'Rozbalit' }}
         </ion-button>
       </section>
     }
@@ -91,7 +91,7 @@
               <div>
                 <h2 class="overview-title">{{ movie.title }}</h2>
                 <div class="overview-meta">
-                  <span><ion-icon name="calendar-outline"></ion-icon> {{ releaseYear(movie) }}</span>
+                  <span><ion-icon name="calendar-outline"></ion-icon> {{ tmdb.formatReleaseDate(movie.release_date) }}</span>
                   @if (movie.vote_count > 0) {
                     <span class="overview-rating">
                       <ion-icon name="star"></ion-icon>
@@ -102,7 +102,46 @@
                 </div>
               </div>
             </div>
-            <p class="overview-text">{{ movie.overview || 'No overview available.' }}</p>
+            @if (tmdb.genreNames(movie.genre_ids); as genres) {
+              @if (genres.length) {
+                <div class="overview-genres">
+                  @for (genre of genres; track genre) {
+                    <span class="genre-chip">{{ genre }}</span>
+                  }
+                </div>
+              }
+            }
+            <div class="overview-actions">
+              <ion-button
+                expand="block"
+                [fill]="userMovies.isInWatchlist(movie.id) ? 'solid' : 'outline'"
+                [disabled]="!auth.currentUser() || saving()"
+                (click)="toggleWatchlist(movie)"
+              >
+                <ion-icon
+                  slot="start"
+                  [name]="userMovies.isInWatchlist(movie.id) ? 'bookmark' : 'bookmark-outline'"
+                ></ion-icon>
+                {{ userMovies.isInWatchlist(movie.id) ? 'Chci vidět ✓' : 'Chci vidět' }}
+              </ion-button>
+              <ion-button
+                expand="block"
+                color="success"
+                [fill]="userMovies.isWatched(movie.id) ? 'solid' : 'outline'"
+                [disabled]="!auth.currentUser() || saving()"
+                (click)="toggleWatched(movie)"
+              >
+                <ion-icon
+                  slot="start"
+                  [name]="userMovies.isWatched(movie.id) ? 'eye' : 'eye-outline'"
+                ></ion-icon>
+                {{ userMovies.isWatched(movie.id) ? 'Zhlédnuto ✓' : 'Zhlédnuto' }}
+              </ion-button>
+            </div>
+            @if (!auth.currentUser()) {
+              <p class="overview-hint">Pro ukládání filmů se přihlas v záložce Účet.</p>
+            }
+            <p class="overview-text">{{ movie.overview || 'Popis není k dispozici.' }}</p>
           </div>
         </ion-content>
       }
@@ -126,5 +165,6 @@
       }
     </div>
     <p class="movie-name">{{ movie.title }}</p>
+    <p class="movie-info">{{ cardInfo(movie) }}</p>
   </button>
 </ng-template>

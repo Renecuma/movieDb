@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, signal, WritableSignal } from '@angular/core';
 import {
   IonButton,
   IonContent,
@@ -16,13 +16,19 @@ import {
 import { Subscription } from 'rxjs';
 import { addIcons } from 'ionicons';
 import {
+  bookmark,
+  bookmarkOutline,
   calendarOutline,
   chevronDownOutline,
   chevronUpOutline,
+  eye,
+  eyeOutline,
   filmOutline,
   star,
 } from 'ionicons/icons';
+import { AuthService } from '../services/auth.service';
 import { MovieListType, TmdbMovie, TmdbService } from '../services/tmdb.service';
+import { UserMoviesService } from '../services/user-movies.service';
 
 interface MovieRow {
   title: string;
@@ -34,7 +40,6 @@ interface MovieRow {
   totalPages: number;
 }
 
-// Start loading the next page when the user is this close (px) to the end of a row.
 const LOAD_THRESHOLD = 300;
 
 @Component({
@@ -57,11 +62,14 @@ const LOAD_THRESHOLD = 300;
   ],
 })
 export class Tab1Page {
-  private readonly tmdb = inject(TmdbService);
+  readonly tmdb = inject(TmdbService);
+  readonly auth = inject(AuthService);
+  readonly userMovies = inject(UserMoviesService);
 
   readonly error = signal<string | null>(null);
 
-  // Search state: while `searchQuery` is non-empty the page shows results instead of the rows.
+  readonly saving = signal(false);
+
   readonly searchQuery = signal('');
   readonly searchResults = signal<TmdbMovie[]>([]);
   readonly searchLoading = signal(false);
@@ -69,14 +77,13 @@ export class Tab1Page {
   private searchPage = 0;
   private searchSub?: Subscription;
 
-  // Movie shown in the quick-overview sheet; null when the sheet is closed.
   readonly selectedMovie = signal<TmdbMovie | null>(null);
 
   readonly rows: MovieRow[] = (
     [
-      ['Trending Now', 'trending'],
-      ['Top Rated', 'top_rated'],
-      ['New Releases', 'now_playing'],
+      ['Populární tento týden', 'trending'],
+      ['Nejlépe hodnocené', 'top_rated'],
+      ['Novinky v kinech', 'now_playing'],
     ] as const
   ).map(([title, list]) => ({
     title,
@@ -90,12 +97,28 @@ export class Tab1Page {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.searchSub?.unsubscribe());
-    addIcons({ calendarOutline, chevronDownOutline, chevronUpOutline, filmOutline, star });
+    addIcons({
+      bookmark,
+      bookmarkOutline,
+      calendarOutline,
+      chevronDownOutline,
+      chevronUpOutline,
+      eye,
+      eyeOutline,
+      filmOutline,
+      star,
+    });
+
+    effect(() => {
+      this.auth.currentUser();
+      this.userMovies.loadMovies();
+    });
 
     if (!this.tmdb.hasApiKey) {
-      this.error.set('TMDB API key is missing. Add it to src/environments/tmdb-key.ts.');
+      this.error.set('Chybí API klíč pro TMDB. Doplň ho do src/environments/tmdb-key.ts.');
       return;
     }
+    this.tmdb.loadGenres();
     this.rows.forEach((row) => this.loadNextPage(row));
   }
 
@@ -111,12 +134,36 @@ export class Tab1Page {
     this.selectedMovie.set(null);
   }
 
+  toggleWatchlist(movie: TmdbMovie): Promise<void> {
+    return this.saveChange(() => this.userMovies.toggleWatchlist(movie));
+  }
+
+  toggleWatched(movie: TmdbMovie): Promise<void> {
+    return this.saveChange(() => this.userMovies.toggleWatched(movie));
+  }
+
+  private async saveChange(change: () => Promise<void>): Promise<void> {
+    if (this.saving()) {
+      return;
+    }
+    this.saving.set(true);
+    try {
+      await change();
+    } catch {
+      this.error.set('Film se nepodařilo uložit. Zkontroluj připojení a zkus to znovu.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
   backdropUrl(movie: TmdbMovie): string | null {
     return this.tmdb.posterUrl(movie.backdrop_path, 'w780');
   }
 
-  releaseYear(movie: TmdbMovie): string {
-    return movie.release_date ? movie.release_date.slice(0, 4) : 'TBA';
+  cardInfo(movie: TmdbMovie): string {
+    const year = movie.release_date ? movie.release_date.slice(0, 4) : '';
+    const genre = this.tmdb.genreNames(movie.genre_ids)[0] ?? '';
+    return [year, genre].filter(Boolean).join(' · ');
   }
 
   onSearch(event: Event): void {
@@ -145,7 +192,6 @@ export class Tab1Page {
     const query = this.searchQuery();
     this.searchLoading.set(true);
 
-    // Unsubscribing on a new query cancels the in-flight request, so stale results never land.
     this.searchSub = this.tmdb.searchMovies(query, this.searchPage + 1).subscribe({
       next: (res) => {
         this.searchPage = res.page;
@@ -160,7 +206,7 @@ export class Tab1Page {
       error: () => {
         this.searchLoading.set(false);
         this.searchHasMore.set(false);
-        this.error.set('Search failed. Check your connection and try again.');
+        this.error.set('Vyhledávání selhalo. Zkontroluj připojení a zkus to znovu.');
         done?.();
       },
     });
@@ -170,7 +216,6 @@ export class Tab1Page {
     row.expanded.update((expanded) => !expanded);
   }
 
-  // Collapsed rows scroll sideways, expanded rows scroll down; load more near either end.
   onRowScroll(row: MovieRow, event: Event): void {
     const el = event.target as HTMLElement;
     const nearEnd = row.expanded()
@@ -190,9 +235,7 @@ export class Tab1Page {
     this.tmdb.getMovies(row.list, row.page + 1).subscribe({
       next: (res) => {
         row.page = res.page;
-        // TMDB caps paging at 500 pages.
         row.totalPages = Math.min(res.total_pages, 500);
-        // Lists can shift between requests, so skip movies already shown.
         row.movies.update((movies) => {
           const seen = new Set(movies.map((m) => m.id));
           return [...movies, ...res.results.filter((m) => !seen.has(m.id))];
@@ -203,8 +246,8 @@ export class Tab1Page {
         row.loading.set(false);
         this.error.set(
           err?.status === 401
-            ? 'TMDB rejected the API key (401). Check the key in src/environments/tmdb-key.ts.'
-            : 'Could not load movies from TMDB. Check your connection and try again.',
+            ? 'TMDB odmítlo API klíč (401). Zkontroluj klíč v src/environments/tmdb-key.ts.'
+            : 'Filmy z TMDB se nepodařilo načíst. Zkontroluj připojení a zkus to znovu.',
         );
       },
     });

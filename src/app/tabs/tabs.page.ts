@@ -10,7 +10,6 @@ import { addIcons } from 'ionicons';
 import {
   personOutline,
   homeOutline,
-  informationCircleOutline,
   timeOutline,
 } from 'ionicons/icons';
 
@@ -26,7 +25,6 @@ export class TabsPage {
   constructor() {
     addIcons({
       personOutline,
-      informationCircleOutline,
       timeOutline,
       homeOutline,
     });

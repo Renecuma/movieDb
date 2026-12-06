@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -15,6 +15,11 @@ export interface TmdbMovie {
   genre_ids: number[];
 }
 
+export interface TmdbGenre {
+  id: number;
+  name: string;
+}
+
 export interface TmdbPage<T> {
   page: number;
   results: T[];
@@ -22,7 +27,6 @@ export interface TmdbPage<T> {
   total_results: number;
 }
 
-/** Movie lists the app knows how to load, mapped to their TMDB endpoints. */
 export type MovieListType = 'trending' | 'top_rated' | 'now_playing' | 'popular' | 'upcoming';
 
 const LIST_ENDPOINTS: Record<MovieListType, string> = {
@@ -40,6 +44,9 @@ export class TmdbService {
   private readonly http = inject(HttpClient);
   private readonly config = environment.tmdb;
 
+  private readonly genreMap = signal(new Map<number, string>());
+  private genresRequested = false;
+
   get hasApiKey(): boolean {
     return this.config.apiKey.trim().length > 0;
   }
@@ -52,14 +59,40 @@ export class TmdbService {
     return this.get<TmdbPage<TmdbMovie>>('/search/movie', { query, page });
   }
 
+  loadGenres(): void {
+    if (this.genresRequested || !this.hasApiKey) {
+      return;
+    }
+    this.genresRequested = true;
+    this.get<{ genres: TmdbGenre[] }>('/genre/movie/list').subscribe({
+      next: (res) => this.genreMap.set(new Map(res.genres.map((g) => [g.id, g.name]))),
+      error: () => (this.genresRequested = false),
+    });
+  }
+
+  genreNames(ids: number[] | undefined): string[] {
+    const map = this.genreMap();
+    return (ids ?? []).map((id) => map.get(id)).filter((name): name is string => !!name);
+  }
+
+  formatReleaseDate(date: string | undefined): string {
+    if (!date) {
+      return 'Datum neznámé';
+    }
+    const [year, month, day] = date.split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('cs-CZ', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
   posterUrl(path: string | null, size: PosterSize = 'w342'): string | null {
     return path ? `${this.config.imageBaseUrl}/${size}${path}` : null;
   }
 
   private get<T>(endpoint: string, query: Record<string, string | number> = {}): Observable<T> {
     const key = this.config.apiKey.trim();
-    // v4 read access tokens are JWTs and go in the Authorization header;
-    // v3 API keys go in the query string.
     const isBearerToken = key.startsWith('eyJ');
 
     let params = new HttpParams({ fromObject: { language: this.config.language, ...query } });

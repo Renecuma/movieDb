@@ -18,7 +18,7 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { bookmark, eye, logOutOutline, personCircleOutline } from 'ionicons/icons';
+import { bookmark, bookmarkOutline, eye, eyeOutline, logOutOutline, personCircleOutline } from 'ionicons/icons';
 import { AuthService } from '../services/auth.service';
 import { TmdbService } from '../services/tmdb.service';
 import { SavedMovie, UserMoviesService } from '../services/user-movies.service';
@@ -49,28 +49,25 @@ import { SavedMovie, UserMoviesService } from '../services/user-movies.service';
 export class Tab2Page {
   auth = inject(AuthService);
   userMovies = inject(UserMoviesService);
-  private tmdb = inject(TmdbService);
+  tmdb = inject(TmdbService);
 
-  // Formulář pro přihlášení / registraci
   isRegisterMode = signal(false);
   name = '';
   email = '';
   password = '';
   errorMessage = signal('');
 
-  // Přepínač seznamů: 'watchlist' (Chci vidět) nebo 'watched' (Zhlédnuté)
   activeList = signal<'watchlist' | 'watched'>('watchlist');
 
   constructor() {
-    addIcons({ bookmark, eye, logOutOutline, personCircleOutline });
+    addIcons({ bookmark, bookmarkOutline, eye, eyeOutline, logOutOutline, personCircleOutline });
+    this.tmdb.loadGenres();
   }
 
-  // Pokaždé když uživatel klikne na tuto záložku, načteme aktuální filmy
   ionViewWillEnter() {
     this.userMovies.loadMovies();
   }
 
-  // Odeslání formuláře (přihlášení nebo registrace)
   async submitAuth() {
     this.errorMessage.set('');
     try {
@@ -79,7 +76,6 @@ export class Tab2Page {
       } else {
         await this.auth.login(this.email, this.password);
       }
-      // Po úspěšném přihlášení vyčistíme pole a načteme filmy uživatele
       this.password = '';
       await this.userMovies.loadMovies();
     } catch {
@@ -92,7 +88,6 @@ export class Tab2Page {
     this.userMovies.movies.set([]);
   }
 
-  // Vrátí filmy podle vybrané záložky (Chci vidět vs. Zhlédnuté)
   filteredMovies(): SavedMovie[] {
     if (this.activeList() === 'watchlist') {
       return this.userMovies.movies().filter((m) => m.watchlist);

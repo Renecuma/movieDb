@@ -54,6 +54,12 @@
     font-weight: 600;
   }
 
+  .movie-info {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    color: var(--ion-color-medium);
+  }
+
   .card-actions {
     display: flex;
     justify-content: space-between;

@@ -16,7 +16,7 @@ export interface MovieComment {
   id: string;
   userId: string;
   userName: string;
-  rating: number; // 1 až 5 hvězdiček
+  rating: number;
   text: string;
   createdAt: number;
 }
@@ -25,10 +25,8 @@ export interface MovieComment {
 export class CommentsService {
   private auth = inject(AuthService);
 
-  // Seznam komentářů pro aktuálně otevřený film
   comments = signal<MovieComment[]>([]);
 
-  // 1. Načte všechny komentáře k filmu (od nejnovějšího)
   async loadComments(movieId: number) {
     const ref = collection(firestoreDb, `movies/${movieId}/comments`);
     const q = query(ref, orderBy('createdAt', 'desc'));
@@ -41,7 +39,6 @@ export class CommentsService {
     this.comments.set(list);
   }
 
-  // 2. Přidá nový komentář s hodnocením
   async addComment(movieId: number, rating: number, text: string) {
     const user = this.auth.currentUser();
     if (!user || !text.trim()) return;
@@ -58,7 +55,6 @@ export class CommentsService {
     await this.loadComments(movieId);
   }
 
-  // 3. Upraví vlastní komentář
   async editComment(movieId: number, commentId: string, rating: number, text: string) {
     const commentRef = doc(firestoreDb, `movies/${movieId}/comments/${commentId}`);
     await updateDoc(commentRef, {
@@ -69,7 +65,6 @@ export class CommentsService {
     await this.loadComments(movieId);
   }
 
-  // 4. Smaže vlastní komentář
   async deleteComment(movieId: number, commentId: string) {
     const commentRef = doc(firestoreDb, `movies/${movieId}/comments/${commentId}`);
     await deleteDoc(commentRef);

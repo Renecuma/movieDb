@@ -12,7 +12,6 @@
 
 <ion-content [fullscreen]="true">
   @if (!auth.currentUser(); as user) {
-    <!-- 1. NEPŘIHLÁŠENÝ UŽIVATEL: Formulář -->
     <ion-card>
       <ion-card-header>
         <ion-card-title>{{ isRegisterMode() ? 'Registrace' : 'Přihlášení' }}</ion-card-title>
@@ -48,7 +47,6 @@
     </ion-card>
 
   } @else {
-    <!-- 2. PŘIHLÁŠENÝ UŽIVATEL: Profil a seznamy -->
     <div class="profile-header">
       <ion-icon name="person-circle-outline" class="avatar-icon"></ion-icon>
       <div>
@@ -57,7 +55,6 @@
       </div>
     </div>
 
-    <!-- Přepínač seznamů -->
     <ion-segment [value]="activeList()" (ionChange)="activeList.set($any($event).detail.value)">
       <ion-segment-button value="watchlist">
         <ion-label>Chci vidět</ion-label>
@@ -67,7 +64,6 @@
       </ion-segment-button>
     </ion-segment>
 
-    <!-- Seznam filmů -->
     @if (filteredMovies().length === 0) {
       <p class="empty-text">V tomto seznamu zatím nemáš žádné filmy.</p>
     } @else {
@@ -78,6 +74,10 @@
               <img [src]="src" [alt]="movie.title" />
             }
             <p class="movie-title">{{ movie.title }}</p>
+            <p class="movie-info">{{ tmdb.formatReleaseDate(movie.release_date) }}</p>
+            @if (tmdb.genreNames(movie.genre_ids).join(', '); as genres) {
+              <p class="movie-info">{{ genres }}</p>
+            }
             <div class="card-actions">
               <ion-button size="small" fill="clear" (click)="userMovies.toggleWatchlist(movie)">
                 <ion-icon [name]="movie.watchlist ? 'bookmark' : 'bookmark-outline'" color="primary"></ion-icon>

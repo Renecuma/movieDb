@@ -18,7 +18,6 @@
   scrollbar-width: thin;
 }
 
-// Expanded: wrap posters into a grid that scrolls down instead of sideways.
 .movie-row.expanded .row-scroller {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
@@ -26,7 +25,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   scroll-snap-type: none;
-  padding-bottom: 3.5rem; // room so the floating button doesn't cover the last posters
+  padding-bottom: 3.5rem;
 }
 
 .toggle-button {
@@ -37,7 +36,6 @@
   --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
-// Collapsed: float the button over the top-right corner, beside the row title.
 .movie-row:not(.expanded) .toggle-button {
   top: 0.6rem;
   bottom: auto;
@@ -142,6 +140,15 @@
   overflow: hidden;
 }
 
+.movie-info {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--ion-color-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .search-results {
   padding: 1rem 0 0.5rem;
 }
@@ -160,7 +167,6 @@
   color: var(--ion-color-medium);
 }
 
-// Quick-overview sheet
 .overview-backdrop {
   aspect-ratio: 16 / 9;
   max-height: 14rem;
@@ -214,6 +220,37 @@
 
 .overview-rating ion-icon {
   color: #f5c518;
+}
+
+.overview-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.genre-chip {
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--ion-color-step-150, #2a2a2a);
+  font-size: 0.8rem;
+}
+
+.overview-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+
+  ion-button {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+.overview-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
 }
 
 .overview-text {
