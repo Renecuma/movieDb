@@ -34,10 +34,10 @@ Autor: **René Čuma**
 - [x] Navigace přes záložky (tabs)
 - [x] Stránka s řadami filmů, rozbalováním a nekonečným scrollem (zatím zástupná data)
 - [x] Stránka *O aplikaci*
-- [ ] Napojení na API s reálnými filmy a plakáty
-- [ ] Detail filmu
-- [ ] Registrace a přihlášení
-- [ ] Seznamy *Zhlédnuté* a *Chci vidět*
+- [x] Napojení na API s reálnými filmy a plakáty
+- [x] Detail filmu
+- [x] Registrace a přihlášení
+- [x] Seznamy *Zhlédnuté* a *Chci vidět*
 - [ ] Hodnocení a komentáře
 - [ ] Sestavení pro Android / iOS
 
