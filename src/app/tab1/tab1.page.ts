@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, effect, inject, signal, WritableSignal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import {
   IonButton,
   IonContent,
@@ -10,6 +11,7 @@ import {
   IonModal,
   IonSearchbar,
   IonSpinner,
+  IonTextarea,
   IonTitle,
   IonToolbar,
 } from '@ionic/angular';
@@ -21,12 +23,16 @@ import {
   calendarOutline,
   chevronDownOutline,
   chevronUpOutline,
+  createOutline,
   eye,
   eyeOutline,
   filmOutline,
   star,
+  starOutline,
+  trashOutline,
 } from 'ionicons/icons';
 import { AuthService } from '../services/auth.service';
+import { CommentsService, MovieComment } from '../services/comments.service';
 import { MovieListType, TmdbMovie, TmdbService } from '../services/tmdb.service';
 import { UserMoviesService } from '../services/user-movies.service';
 
@@ -47,6 +53,7 @@ const LOAD_THRESHOLD = 300;
   templateUrl: 'tab1.page.html',
   styleUrls: ['tab1.page.scss'],
   imports: [
+    FormsModule,
     NgTemplateOutlet,
     IonButton,
     IonContent,
@@ -57,6 +64,7 @@ const LOAD_THRESHOLD = 300;
     IonModal,
     IonSearchbar,
     IonSpinner,
+    IonTextarea,
     IonTitle,
     IonToolbar,
   ],
@@ -65,6 +73,7 @@ export class Tab1Page {
   readonly tmdb = inject(TmdbService);
   readonly auth = inject(AuthService);
   readonly userMovies = inject(UserMoviesService);
+  readonly commentsService = inject(CommentsService);
 
   readonly error = signal<string | null>(null);
 
@@ -78,6 +87,12 @@ export class Tab1Page {
   private searchSub?: Subscription;
 
   readonly selectedMovie = signal<TmdbMovie | null>(null);
+
+  // Komentáře a hodnocení
+  commentRating = 5;
+  commentText = '';
+  editingCommentId: string | null = null;
+  readonly stars = [1, 2, 3, 4, 5];
 
   readonly rows: MovieRow[] = (
     [
@@ -103,10 +118,13 @@ export class Tab1Page {
       calendarOutline,
       chevronDownOutline,
       chevronUpOutline,
+      createOutline,
       eye,
       eyeOutline,
       filmOutline,
       star,
+      starOutline,
+      trashOutline,
     });
 
     effect(() => {
@@ -128,10 +146,51 @@ export class Tab1Page {
 
   openMovie(movie: TmdbMovie): void {
     this.selectedMovie.set(movie);
+    this.resetCommentForm();
+    this.commentsService.loadComments(movie.id);
   }
 
   closeMovie(): void {
     this.selectedMovie.set(null);
+    this.resetCommentForm();
+  }
+
+  async submitComment(): Promise<void> {
+    const movie = this.selectedMovie();
+    if (!movie || !this.commentText.trim()) return;
+
+    if (this.editingCommentId) {
+      await this.commentsService.editComment(
+        movie.id,
+        this.editingCommentId,
+        this.commentRating,
+        this.commentText,
+      );
+    } else {
+      await this.commentsService.addComment(movie.id, this.commentRating, this.commentText);
+    }
+    this.resetCommentForm();
+  }
+
+  startEditComment(comment: MovieComment): void {
+    this.editingCommentId = comment.id;
+    this.commentRating = comment.rating;
+    this.commentText = comment.text;
+  }
+
+  resetCommentForm(): void {
+    this.editingCommentId = null;
+    this.commentRating = 5;
+    this.commentText = '';
+  }
+
+  async removeComment(commentId: string): Promise<void> {
+    const movie = this.selectedMovie();
+    if (!movie) return;
+    await this.commentsService.deleteComment(movie.id, commentId);
+    if (this.editingCommentId === commentId) {
+      this.resetCommentForm();
+    }
   }
 
   toggleWatchlist(movie: TmdbMovie): Promise<void> {

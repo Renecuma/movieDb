@@ -142,6 +142,82 @@
               <p class="overview-hint">Pro ukládání filmů se přihlas v záložce Účet.</p>
             }
             <p class="overview-text">{{ movie.overview || 'Popis není k dispozici.' }}</p>
+
+            <section class="comments-section">
+              <h3 class="comments-title">Hodnocení a komentáře ({{ commentsService.comments().length }})</h3>
+
+              @if (auth.currentUser()) {
+                <div class="comment-form">
+                  <div class="star-picker">
+                    @for (s of stars; track s) {
+                      <button
+                        type="button"
+                        class="star-btn"
+                        (click)="commentRating = s"
+                        [attr.aria-label]="s + ' hvězdiček'"
+                      >
+                        <ion-icon [name]="s <= commentRating ? 'star' : 'star-outline'"></ion-icon>
+                      </button>
+                    }
+                  </div>
+
+                  <ion-textarea
+                    fill="outline"
+                    rows="2"
+                    placeholder="Napiš komentář k filmu..."
+                    [(ngModel)]="commentText"
+                  ></ion-textarea>
+
+                  <div class="comment-form-actions">
+                    @if (editingCommentId) {
+                      <ion-button size="small" fill="clear" color="medium" (click)="resetCommentForm()">
+                        Zrušit
+                      </ion-button>
+                    }
+                    <ion-button
+                      size="small"
+                      [disabled]="!commentText.trim()"
+                      (click)="submitComment()"
+                    >
+                      {{ editingCommentId ? 'Uložit úpravu' : 'Odeslat' }}
+                    </ion-button>
+                  </div>
+                </div>
+              } @else {
+                <p class="overview-hint">Pro přidání hodnocení se přihlas v záložce Účet.</p>
+              }
+
+              <div class="comments-list">
+                @for (c of commentsService.comments(); track c.id) {
+                  <article class="comment-card">
+                    <div class="comment-header">
+                      <div>
+                        <strong class="comment-author">{{ c.userName }}</strong>
+                        <span class="comment-stars">
+                          @for (s of stars; track s) {
+                            <ion-icon [name]="s <= c.rating ? 'star' : 'star-outline'"></ion-icon>
+                          }
+                        </span>
+                      </div>
+
+                      @if (c.userId === auth.currentUser()?.uid) {
+                        <div class="comment-owner-actions">
+                          <ion-button size="small" fill="clear" (click)="startEditComment(c)">
+                            <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+                          </ion-button>
+                          <ion-button size="small" fill="clear" color="danger" (click)="removeComment(c.id)">
+                            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                          </ion-button>
+                        </div>
+                      }
+                    </div>
+                    <p class="comment-body">{{ c.text }}</p>
+                  </article>
+                } @empty {
+                  <p class="overview-hint">Zatím žádné komentáře. Buď první!</p>
+                }
+              </div>
+            </section>
           </div>
         </ion-content>
       }
