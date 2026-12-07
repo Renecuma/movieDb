@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MovieDb</string>
+    <string name="title_activity_main">MovieDb</string>
+    <string name="package_name">com.moviedb</string>
+    <string name="custom_url_scheme">com.moviedb</string>
+</resources>
